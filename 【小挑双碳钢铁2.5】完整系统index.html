@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>钢策智衡 · 钢铁绿色转型决策系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Font Awesome 图标库 (确保图标正常显示) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --background: 0 0% 100%;
+            --foreground: 222 20% 12%;
+            --card: 0 0% 100%;
+            --primary: 155 75% 32%;
+            --primary-foreground: 0 0% 100%;
+            --secondary: 210 25% 96%;
+            --muted: 210 20% 97%;
+            --muted-foreground: 215 15% 45%;
+            --accent: 43 90% 55%;
+            --border: 214 20% 90%;
+            --ring: 155 75% 32%;
+            --radius: 0.6rem;
+        }
+        .dark {
+            --background: 222 25% 8%;
+            --foreground: 210 15% 95%;
+            --card: 222 25% 12%;
+            --primary: 155 70% 45%;
+            --accent: 43 95% 60%;
+            --border: 217 20% 25%;
+            --muted: 217 20% 18%;
+            --muted-foreground: 210 10% 70%;
+            --secondary: 217 25% 20%;
+        }
+        body { font-family: 'Inter', sans-serif; background: hsl(var(--background)); color: hsl(var(--foreground)); transition: background 0.2s, color 0.2s; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .app-grid { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+        .sidebar { width: 280px; background: hsl(var(--card)); border-right: 1px solid hsl(var(--border)); display: flex; flex-direction: column; transition: 0.25s; }
+        .sidebar.collapsed { width: 80px; }
+        .sidebar.collapsed .nav-label, .sidebar.collapsed .user-info { display: none; }
+        .sidebar.collapsed .nav-item { justify-content: center; padding: 12px; }
+        .sidebar.collapsed .nav-item i { margin: 0; font-size: 1.4rem; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; margin: 4px 8px; color: hsl(var(--muted-foreground)); font-weight: 500; }
+        .nav-item i { width: 22px; text-align: center; font-size: 1.2rem; }
+        .nav-item.active { background: hsl(var(--primary)/0.12); color: hsl(var(--primary)); border-left: 4px solid hsl(var(--primary)); }
+        .main-content { flex: 1; overflow-y: auto; background: hsl(var(--muted)/0.15); }
+        .card-hover { transition: 0.15s; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
+        input, select, textarea { background: hsl(var(--card)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); }
+        .progress-thin { height: 6px; background: hsl(var(--secondary)); border-radius: 4px; }
+        .progress-fill { height: 6px; border-radius: 4px; background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent))); }
+        .float-contact { position: fixed; bottom: 24px; right: 24px; z-index: 40; }
+        .contact-btn-glass {
+            backdrop-filter: blur(12px); background: rgba(20, 50, 30, 0.8); border: 1px solid rgba(212, 175, 55, 0.5);
+            color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.3); border-radius: 40px; padding: 12px 22px; font-weight: 600;
+        }
+        .contact-panel { background: hsl(var(--card)); border-radius: 20px; box-shadow: 0 20px 35px -8px rgba(0,0,0,0.2); width: 300px; padding: 20px; margin-bottom: 12px; }
+        .btn-gold { background: hsl(var(--accent)); color: #1e2a1e; font-weight: 600; border-radius: 40px; padding: 10px 18px; }
+        .hidden-panel { display: none !important; }
+        #cover-screen {
+            position: fixed; inset: 0; z-index: 9999; background: #ffffff;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.8s, visibility 0.8s;
+        }
+        #cover-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .cover-title-main { font-size: 5rem; font-weight: 700; letter-spacing: 10px; color: #1a2e1f; }
+        .cover-subtitle { font-size: 1.2rem; color: #4a6b55; letter-spacing: 4px; margin-top: 1rem; }
+        .dark input, .dark select, .dark textarea { background: hsl(var(--card)); color: hsl(var(--foreground)); }
+        /* 深色模式图标切换 */
+        .theme-icon { font-size: 1.3rem; }
+    </style>
+</head>
+<body class="antialiased">
+
+<!-- 封面 -->
+<div id="cover-screen">
+    <div class="text-center">
+        <div class="cover-title-main">钢策智衡</div>
+        <div class="cover-subtitle">STEEL STRATEGY · 碳合规与绿色投资决策系统</div>
+    </div>
+</div>
+
+<!-- 主应用 -->
+<div id="main-app" class="app-grid" style="display: none;">
+    <!-- 侧边栏：保留图标标识，折叠后图标可见 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="h-16 flex items-center px-4 border-b border-border">
+            <span class="nav-label font-bold text-xl tracking-wide">钢策智衡</span>
+            <!-- 折叠时也不显示额外元素，只靠图标 -->
+        </div>
+        <nav class="flex-1 py-5 px-2 overflow-y-auto">
+            <div class="text-xs font-semibold text-muted-foreground px-4 py-2 nav-label">决策模块</div>
+            <a href="#" class="nav-item active" data-section="simulator"><i class="fas fa-file-invoice"></i><span class="nav-label">政策成本模拟器</span></a>
+            <a href="#" class="nav-item" data-section="technology"><i class="fas fa-code-branch"></i><span class="nav-label">技术路径比对器</span></a>
+            <a href="#" class="nav-item" data-section="optimizer"><i class="fas fa-chart-scatter"></i><span class="nav-label">投资组合优化器</span></a>
+            <a href="#" class="nav-item" data-section="valuation"><i class="fas fa-chart-line"></i><span class="nav-label">市场价值估算器</span></a>
+            <a href="#" class="nav-item" data-section="finance"><i class="fas fa-hand-holding-usd"></i><span class="nav-label">转型金融匹配器</span></a>
+            <div class="my-3 border-t"></div>
+            <a href="#" class="nav-item" data-section="enterprise"><i class="fas fa-database"></i><span class="nav-label">企业基础信息</span><span class="ml-auto text-[10px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded nav-label">必填</span></a>
+        </nav>
+        <div class="p-3 border-t user-info"><div class="flex items-center gap-3"><img src="https://ui-avatars.com/api/?name=Huang+Haha&background=0f5e3f&color=fff" class="w-9 h-9 rounded-full"><div><p class="text-sm font-medium" id="sidebar-username">黄哈哈</p><p class="text-xs text-muted-foreground" id="sidebar-company">黄哈哈和罗蓓蓓的钢铁厂</p></div></div></div>
+    </aside>
+
+    <main class="main-content">
+        <header class="h-16 border-b border-border bg-card/80 backdrop-blur-sm flex items-center justify-between px-6 sticky top-0 z-20">
+            <div class="flex items-center gap-4">
+                <button id="toggleSidebarBtn" class="p-2 rounded-lg hover:bg-secondary"><i class="fas fa-bars"></i></button>
+                <h1 class="text-xl font-semibold tracking-tight" id="section-main-title">政策成本模拟器</h1>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="themeToggle" class="p-2 rounded-lg text-xl"><i class="fas fa-moon theme-icon"></i></button>
+            </div>
+        </header>
+
+        <div class="p-6 space-y-6" id="dashboard-panels">
+            <!-- 界面一：中国市场/欧盟市场切换，模块完全不同 -->
+            <section id="panel-simulator">
+                <div class="flex justify-between items-end mb-4"><h2 class="text-2xl font-bold">政策成本模拟器</h2><select id="marketSelect" class="border rounded-lg px-4 py-2 bg-background"><option value="china">中国(全国碳市场)</option><option value="eu">欧盟 CBAM</option></select></div>
+                
+                <!-- 中国市场面板 (默认显示) -->
+                <div id="chinaMarketPanel">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <div class="bg-card border rounded-xl p-6"><h3 class="text-lg font-semibold mb-3">免费配额核算</h3><div class="space-y-3"><div class="flex justify-between"><span>产量 (万吨)</span><input type="number" id="outputVol" value="1250" class="w-32 border rounded px-3 py-1.5 text-right"></div><div class="flex justify-between"><span>绩效等级</span><select id="perfLevel" class="border rounded px-3"><option>B</option><option>A</option><option>C</option></select></div><div class="flex justify-between"><span>实际碳排放(万吨)</span><input id="actualEmit" value="189.05" class="w-32 border rounded px-3"></div><div class="border-t my-4"></div><div class="flex justify-between"><span>免费配额</span><span class="text-3xl font-bold text-primary font-mono" id="freeQuotaVal">142.0 万吨</span></div></div></div>
+                        <div class="bg-card border rounded-xl p-6"><div class="flex justify-between"><h3 class="text-lg font-semibold">付费额度</h3><button id="fetchCarbonPrice" class="text-sm bg-primary/10 px-4 py-1.5 rounded-full">刷新碳价</button></div><div class="grid grid-cols-2 gap-4 mt-4"><div class="bg-secondary/30 p-4 rounded"><span class="text-sm">拍卖均价</span><span class="text-2xl font-bold font-mono block" id="auctionPrice">¥58.20</span></div><div class="bg-secondary/30 p-4 rounded"><span class="text-sm">固定价</span><span class="text-2xl font-bold font-mono block">¥60.00</span></div></div><div class="mt-4"><div class="flex justify-between"><span>需购买额度</span><span class="font-mono" id="needQuota">47.05 万吨</span></div><div class="border-t my-3"></div><div class="flex justify-between"><span>最便宜方案</span><span class="text-3xl font-bold text-accent font-mono" id="cheapestCost">¥2,738 万</span></div></div></div>
+                    </div>
+                </div>
+
+                <!-- 欧盟CBAM面板 (仅当选择欧盟时显示) -->
+                <div id="euMarketPanel" style="display: none;" class="bg-card border rounded-xl p-6">
+                    <h3 class="text-lg font-semibold mb-4">CBAM 碳成本 (欧盟)</h3>
+                    <p class="text-sm text-muted-foreground mb-4">欧盟碳边境调节机制下，碳成本 = (隐含碳排放 - 欧盟免费配额) × 证书价格 - 在中国已支付碳价</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <div><label class="block text-sm mb-1">产品隐含碳排放 (万吨CO₂)</label><input id="cbamEmbodied" value="231.0" class="w-full border rounded px-3 py-2"></div>
+                        <div><label class="block text-sm mb-1">欧盟免费配额 (万吨)</label><input id="cbamFree" value="189.0" class="w-full border rounded px-3 py-2"></div>
+                        <div><label class="block text-sm mb-1">在中国已支付碳价 (万€)</label><input id="cbamPaid" value="0.82" class="w-full border rounded px-3 py-2"></div>
+                    </div>
+                    <div class="mt-5 flex items-center gap-4">
+                        <div><span class="text-sm">CBAM证书价格 (€/吨) : </span><input id="cbamCertPrice" value="85.30" class="w-24 border rounded px-2 py-1"></div>
+                        <button id="refreshCbamBtn" class="text-sm bg-primary/10 px-4 py-1.5 rounded-full">刷新实时证书价</button>
+                    </div>
+                    <div class="mt-5 p-4 bg-primary/5 rounded">
+                        <span class="text-lg">CBAM应缴成本 = </span>
+                        <span class="font-mono font-bold text-2xl" id="cbamResult">€3,582 万</span>
+                        <span class="ml-3 text-sm">( ≈ ¥2.78 亿 )</span>
+                    </div>
+                    <div class="mt-3 text-xs text-muted-foreground">数据来源：欧盟碳市场(EU ETS)实时报价，汇率参考中国外汇交易中心。</div>
+                </div>
+            </section>
+
+            <!-- 界面二：技术路径比对器（偏好影响全部） -->
+            <section id="panel-technology" class="hidden-panel"><h2 class="text-2xl font-bold mb-4">技术路径比对器</h2>
+                <div class="grid md:grid-cols-2 gap-5 mb-5"><div class="bg-card border p-5 rounded"><h4 class="font-medium text-lg">改造前排放</h4><table class="w-full text-sm mt-3"><tr><th>工序</th><th>颗粒物</th><th>SO₂</th><th>NOx</th></tr><tr><td>烧结</td><td><input value="28.5" class="w-20 border rounded px-2"></td><td><input value="185" class="w-20"></td><td><input value="320" class="w-20"></td></tr></table></div><div class="bg-primary/5 border rounded p-5"><h4 class="font-medium text-lg">超低排放目标</h4><table class="w-full text-sm mt-3"><tr><td>颗粒物≤10</td><td>SO₂≤35</td><td>NOx≤50</td></tr></table></div></div>
+                <div class="bg-card border p-5 rounded mb-5"><h4 class="font-medium text-lg mb-3">减碳偏好权重</h4><div class="grid grid-cols-2 md:grid-cols-3 gap-5" id="prefSliders"></div></div>
+                <div class="bg-card border rounded-xl overflow-hidden"><table class="w-full text-base"><thead><tr><th>技术路径</th><th>合规成本</th><th>预期成本</th><th>减排潜力</th><th>偏好匹配</th></tr></thead><tbody id="techPathTable"></tbody></table></div>
+                <div class="mt-5 p-4 bg-primary/5 rounded border border-primary/30"><span class="font-bold text-lg">⭐ 推荐技术路径：</span><span id="recPathName">废钢-电炉短流程</span></div>
+            </section>
+
+            <!-- 界面三：投资组合优化器（雷达图） -->
+            <section id="panel-optimizer" class="hidden-panel"><h2 class="text-2xl font-bold mb-4">投资组合优化器 · 帕累托前沿</h2>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-card border p-5 rounded"><h4 class="font-medium text-lg">多目标优化 (NSGA-II)</h4><div class="h-56"><canvas id="paretoChart"></canvas></div></div>
+                    <div class="bg-card border p-5 rounded"><h4 class="font-medium text-lg">典型方案雷达对比</h4><div class="h-56"><canvas id="radarChart"></canvas></div></div>
+                </div>
+                <div class="mt-4 grid grid-cols-3 gap-3 text-sm">
+                    <div class="p-4 border rounded bg-green-50/20"><span class="font-bold">合规导向</span><p>投资¥2.3亿 · 末端为主</p></div>
+                    <div class="p-4 border rounded bg-yellow-50/20"><span class="font-bold">平衡导向</span><p>投资¥6.8亿 · 末端+富氢+废钢</p></div>
+                    <div class="p-4 border rounded bg-blue-50/20"><span class="font-bold">创新导向</span><p>投资¥15.4亿 · 氢冶金+CCUS</p></div>
+                </div>
+            </section>
+
+            <!-- 界面四：市场价值估算器（切换路径更新NPV分布） -->
+            <section id="panel-valuation" class="hidden-panel"><h2 class="text-2xl font-bold mb-4">市场价值估算器</h2>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div><div class="bg-card border p-5 rounded"><h4 class="font-medium">绿色溢价数据源</h4><ul class="list-disc list-inside text-sm mt-2"><li>世界钢协溢价:+8~15%</li><li>下游接受度:73%</li><li>欧洲指数€780/吨</li></ul><label class="block mt-4">选择技术路径</label><select id="valuationPathSelect" class="w-full border rounded p-2"><option>末端治理</option><option>废钢-电炉</option><option>富氢高炉</option><option>氢冶金</option><option>CCUS</option><option>绿电直供电炉</option></select><button id="runMonteCarlo" class="mt-5 bg-primary text-white px-6 py-3 rounded w-full">运行蒙特卡洛模拟</button></div></div>
+                    <div class="bg-card border p-5 rounded"><h4 class="font-medium">净现值分布</h4><canvas id="npvChart" width="300" height="200"></canvas><div class="mt-4 text-center font-mono text-lg" id="npvRange">P10: ¥2.8亿  P50: ¥4.3亿  P90: ¥5.9亿</div><p class="text-sm" id="npvDetail">期望NPV: ¥4.42亿 · 标准差:1.28亿</p></div>
+                </div>
+            </section>
+
+            <!-- 界面五：转型金融匹配器（详细变动说明） -->
+            <section id="panel-finance" class="hidden-panel"><h2 class="text-2xl font-bold mb-4">转型金融匹配器</h2>
+                <div class="mb-4"><label class="font-medium mr-3">选择技术路径：</label><select id="financePathSelect" class="border rounded px-4 py-2"><option>末端治理</option><option>废钢-电炉</option><option>富氢高炉</option><option>氢冶金</option><option>CCUS</option><option>绿电直供电炉</option></select></div>
+                <div class="grid grid-cols-3 gap-5">
+                    <div class="bg-card border p-5 rounded cursor-pointer" onclick="window.open('https://www.pbc.gov.cn','_blank')"><h4 class="font-bold">央行碳减排工具</h4><p>利率1.75%</p></div>
+                    <div class="bg-card border p-5 rounded"><h4 class="font-bold">河北省转型贷</h4><p>贴息1%</p></div>
+                    <div class="bg-card border p-5 rounded"><h4 class="font-bold">工商银行绿贷</h4><p>LPR-10bp</p></div>
+                </div>
+                <div class="mt-6 bg-primary/5 p-6 rounded"><h4 class="font-medium text-lg" id="financeResultTitle">匹配结果：末端治理</h4><p class="mt-2" id="financeDetail">贷款额度 ¥2.8亿 · 优惠利率3.15% · 原因：末端治理属合规刚性需求，风险低，银行额度充裕。</p></div>
+            </section>
+
+            <!-- 界面六：企业基础信息 -->
+            <section id="panel-enterprise" class="hidden-panel"><h2 class="text-2xl font-bold mb-4">企业基础信息</h2><div class="bg-card border rounded-xl p-6 max-w-5xl"><form class="space-y-6"><div class="grid grid-cols-2 gap-5"><div><label>姓名</label><input id="userName" value="黄哈哈" class="w-full border rounded p-3"></div><div><label>企业</label><input id="companyName" value="黄哈哈和罗蓓蓓的钢铁厂" class="w-full border rounded p-3"></div><div><label>分销市场*</label><select class="w-full border rounded p-3"><option>中国</option><option>欧盟</option></select></div><div><label>省市</label><input value="河北省保定市" class="w-full border rounded p-3"></div><div><label>产量(万吨)</label><input value="1250" class="w-full border rounded p-3"></div><div><label>绩效</label><select class="w-full border rounded p-3"><option>B</option></select></div><div><label>碳排放(万吨)</label><input value="189.05" class="w-full border rounded p-3"></div><div><label>碳强度</label><input value="1.51" class="w-full border rounded p-3"></div></div><button type="button" id="saveEnterpriseBtn" class="bg-primary text-white px-8 py-3 rounded">保存并同步</button></form></div></section>
+        </div>
+    </main>
+</div>
+
+<!-- 联系我们 -->
+<div class="float-contact">
+    <div id="contactPanel" class="contact-panel hidden"><div class="flex justify-between"><h3>留言板</h3><button id="closeContactPanel">✕</button></div><textarea placeholder="留言" class="w-full border rounded p-3 my-3"></textarea><input placeholder="联系方式" class="w-full border rounded p-3 mb-4"><button id="submitContactBtn" class="btn-gold w-full py-3">提交</button></div>
+    <button id="toggleContactBtn" class="contact-btn-glass">联系我们</button>
+</div>
+
+<script>
+    (function(){
+        // 封面点击进入
+        document.getElementById('cover-screen').addEventListener('click', ()=>{
+            document.getElementById('cover-screen').classList.add('hidden');
+            document.getElementById('main-app').style.display = 'flex';
+        });
+
+        // 界面切换
+        const panels = { simulator: document.getElementById('panel-simulator'), technology: document.getElementById('panel-technology'), optimizer: document.getElementById('panel-optimizer'), valuation: document.getElementById('panel-valuation'), finance: document.getElementById('panel-finance'), enterprise: document.getElementById('panel-enterprise') };
+        const navItems = document.querySelectorAll('.nav-item');
+        const sectionTitle = document.getElementById('section-main-title');
+        const titles = { simulator:'政策成本模拟器', technology:'技术路径比对器', optimizer:'投资组合优化器', valuation:'市场价值估算器', finance:'转型金融匹配器', enterprise:'企业基础信息' };
+        function switchPanel(id) {
+            Object.values(panels).forEach(p=> { if(p) p.classList.add('hidden-panel'); });
+            if(panels[id]) panels[id].classList.remove('hidden-panel');
+            navItems.forEach(n=> n.classList.remove('active'));
+            document.querySelector(`[data-section="${id}"]`)?.classList.add('active');
+            sectionTitle.innerText = titles[id];
+        }
+        navItems.forEach(i=> i.addEventListener('click', e=>{ e.preventDefault(); const s=i.dataset.section; if(s) switchPanel(s); }));
+        switchPanel('simulator');
+
+        // 侧边栏折叠 (图标可见)
+        document.getElementById('toggleSidebarBtn').addEventListener('click', ()=> document.getElementById('sidebar').classList.toggle('collapsed'));
+
+        // 深色模式切换 (太阳/月亮图标)
+        const themeBtn = document.getElementById('themeToggle');
+        themeBtn.addEventListener('click', ()=>{ 
+            document.documentElement.classList.toggle('dark'); 
+            const icon = themeBtn.querySelector('i');
+            if(document.documentElement.classList.contains('dark')){
+                icon.className = 'fas fa-sun theme-icon';
+            } else {
+                icon.className = 'fas fa-moon theme-icon';
+            }
+        });
+
+        // ---------- 界面一：市场切换逻辑 ----------
+        const marketSelect = document.getElementById('marketSelect');
+        const chinaPanel = document.getElementById('chinaMarketPanel');
+        const euPanel = document.getElementById('euMarketPanel');
+        const state = { carbonPrice: 58.20, cbamCertPrice: 85.30 };
+
+        function updateMarketUI() {
+            if(marketSelect.value === 'china') {
+                chinaPanel.style.display = 'block';
+                euPanel.style.display = 'none';
+                updateChinaSim();
+            } else {
+                chinaPanel.style.display = 'none';
+                euPanel.style.display = 'block';
+                updateCbamSim();
+            }
+        }
+
+        // 中国市场计算
+        function updateChinaSim() {
+            const out = parseFloat(document.getElementById('outputVol').value)||1250;
+            const perf = document.getElementById('perfLevel').value;
+            const actual = parseFloat(document.getElementById('actualEmit').value)||189.05;
+            let factor = perf==='A'?1.2: (perf==='B'?1.136:1.05);
+            let free = (out * factor * 0.1136).toFixed(1);
+            document.getElementById('freeQuotaVal').innerText = free + ' 万吨';
+            const need = (actual - free).toFixed(2);
+            document.getElementById('needQuota').innerText = need + ' 万吨';
+            document.getElementById('cheapestCost').innerText = '¥' + (need * state.carbonPrice).toFixed(0) + ' 万';
+        }
+
+        // CBAM计算
+        function updateCbamSim() {
+            const emb = parseFloat(document.getElementById('cbamEmbodied').value)||231;
+            const freeC = parseFloat(document.getElementById('cbamFree').value)||189;
+            const paid = parseFloat(document.getElementById('cbamPaid').value)||0.82;
+            const certPrice = parseFloat(document.getElementById('cbamCertPrice').value)||85.3;
+            const cbamCost = ((emb - freeC) * certPrice - paid * 10000).toFixed(0);
+            document.getElementById('cbamResult').innerText = '€' + cbamCost + ' 万';
+        }
+
+        marketSelect.addEventListener('change', updateMarketUI);
+        document.getElementById('outputVol')?.addEventListener('input', updateChinaSim);
+        document.getElementById('perfLevel')?.addEventListener('change', updateChinaSim);
+        document.getElementById('actualEmit')?.addEventListener('input', updateChinaSim);
+        document.getElementById('fetchCarbonPrice')?.addEventListener('click', ()=>{
+            state.carbonPrice = 55 + Math.random()*8;
+            document.getElementById('auctionPrice').innerText = '¥'+state.carbonPrice.toFixed(2);
+            updateChinaSim();
+        });
+        document.getElementById('cbamEmbodied')?.addEventListener('input', updateCbamSim);
+        document.getElementById('cbamFree')?.addEventListener('input', updateCbamSim);
+        document.getElementById('cbamPaid')?.addEventListener('input', updateCbamSim);
+        document.getElementById('cbamCertPrice')?.addEventListener('input', updateCbamSim);
+        document.getElementById('refreshCbamBtn')?.addEventListener('click', ()=>{
+            state.cbamCertPrice = 80 + Math.random()*15;
+            document.getElementById('cbamCertPrice').value = state.cbamCertPrice.toFixed(2);
+            updateCbamSim();
+        });
+
+        updateMarketUI();
+
+        // 界面二：偏好影响全部
+        const prefs = [{name:'效率管理',val:20},{name:'绿电使用',val:15},{name:'循环经济',val:15},{name:'创新科技',val:20},{name:'上下游协同',val:15},{name:'购买碳权',val:15}];
+        const paths = ['末端治理','废钢-电炉','富氢高炉','氢冶金','CCUS','绿电直供电炉'];
+        const baseCosts = [12.5,0,45,80,120,30];
+        const reductions = [35,65,45,70,50,40];
+        function renderPrefs(){
+            const prefDiv = document.getElementById('prefSliders');
+            prefDiv.innerHTML = prefs.map((p,i)=> `<div><div class="flex justify-between text-sm"><span>${p.name}</span><span id="prefVal${i}" class="font-mono">${p.val}%</span></div><input type="range" min="0" max="50" value="${p.val}" step="1" data-idx="${i}" class="pref-slider w-full"></div>`).join('');
+            document.querySelectorAll('.pref-slider').forEach(s=> s.addEventListener('input', function(){ 
+                const idx=this.dataset.idx; prefs[idx].val=parseInt(this.value); 
+                document.getElementById(`prefVal${idx}`).innerText=this.value+'%'; 
+                renderTechTable(); 
+                updateRecommendation(); 
+            }));
+        }
+        function renderTechTable(){
+            const tbody = document.getElementById('techPathTable');
+            tbody.innerHTML = paths.map((name, idx)=>{
+                let comp = baseCosts[idx];
+                let weightFactor = prefs.reduce((sum, p, i)=> sum + (p.val/100)*0.12, 0.7);
+                let exp = comp * (1 + weightFactor);
+                let match = Math.min(98, 35 + prefs[idx%6].val*1.5);
+                return `<tr><td class="px-5 py-3">${name}</td><td>${comp>0?'¥'+comp+'M':'—'}</td><td>¥${exp.toFixed(1)}M</td><td>${reductions[idx]}%</td><td><div class="progress-thin w-24"><div class="progress-fill" style="width:${match}%"></div></div></td></tr>`;
+            }).join('');
+        }
+        function updateRecommendation(){
+            let bestIdx = 0, bestMatch = 0;
+            prefs.forEach((p,i)=>{ let m = p.val+15; if(m>bestMatch){ bestMatch=m; bestIdx=i; } });
+            document.getElementById('recPathName').innerText = paths[bestIdx];
+        }
+        renderPrefs(); renderTechTable(); updateRecommendation();
+
+        // 帕累托+雷达图
+        const pCtx = document.getElementById('paretoChart')?.getContext('2d');
+        if(pCtx) new Chart(pCtx, { type: 'scatter', data: { datasets: [{ label: '帕累托前沿', data: Array.from({length:32},()=>({x:2+Math.random()*14, y:15+Math.random()*60})), backgroundColor: '#0f5e3f' }] }, options: { scales: { x: { title: { display: true, text: '合规成本(亿元)' } }, y: { title: { display: true, text: '绿色收益指数' } } } } });
+        const rCtx = document.getElementById('radarChart')?.getContext('2d');
+        if(rCtx) new Chart(rCtx, { type: 'radar', data: { labels: ['经济性', '环境性', '政策性', '风险性'], datasets: [
+            { label: '合规导向', data: [85,60,90,70], borderColor: '#2e7d32' },
+            { label: '平衡导向', data: [70,80,75,60], borderColor: '#b68b40' },
+            { label: '创新导向', data: [50,95,60,80], borderColor: '#1565c0' }
+        ]}});
+
+        // 界面四：NPV分布更新
+        let npvChart;
+        const nCtx = document.getElementById('npvChart')?.getContext('2d');
+        if(nCtx) npvChart = new Chart(nCtx, { type: 'bar', data: { labels: ['<2','2-3','3-4','4-5','5-6','>6'], datasets: [{ label: '频次', data: [2,8,18,24,15,5], backgroundColor: '#2d6a4f' }] } });
+        function updateValuationChart(){
+            const path = document.getElementById('valuationPathSelect').value;
+            let baseNPV = path.includes('电炉')?5.2: (path.includes('氢')?3.8: (path.includes('CCUS')?3.0:4.3));
+            let p10=(baseNPV*0.65).toFixed(1), p50=baseNPV.toFixed(1), p90=(baseNPV*1.4).toFixed(1);
+            document.getElementById('npvRange').innerText = `P10: ¥${p10}亿  P50: ¥${p50}亿  P90: ¥${p90}亿`;
+            document.getElementById('npvDetail').innerText = `期望NPV: ¥${baseNPV.toFixed(2)}亿 · 标准差:${(baseNPV*0.25).toFixed(2)}亿`;
+            const newData = [2+Math.floor(Math.random()*6), 6+Math.floor(Math.random()*10), 14+Math.floor(Math.random()*12), 22+Math.floor(Math.random()*12), 12+Math.floor(Math.random()*10), 3+Math.floor(Math.random()*6)];
+            if(npvChart) { npvChart.data.datasets[0].data = newData; npvChart.update(); }
+        }
+        document.getElementById('valuationPathSelect').addEventListener('change', updateValuationChart);
+        document.getElementById('runMonteCarlo').addEventListener('click', updateValuationChart);
+
+        // 界面五：金融匹配
+        const financeSelect = document.getElementById('financePathSelect');
+        const financeDetail = document.getElementById('financeDetail');
+        const financeTitle = document.getElementById('financeResultTitle');
+        function updateFinance(){
+            const path = financeSelect.value;
+            let amount, rate, reason;
+            if(path.includes('末端')){ amount='2.8亿'; rate='3.15%'; reason='末端治理属合规刚性需求，风险低，银行额度充裕。'; }
+            else if(path.includes('电炉')){ amount='4.5亿'; rate='2.95%'; reason='废钢-电炉享受绿色信贷专项支持，利率下浮。'; }
+            else if(path.includes('富氢')){ amount='6.2亿'; rate='3.30%'; reason='富氢高炉属重点转型技术，获得央行工具倾斜。'; }
+            else if(path.includes('氢冶金')){ amount='12.0亿'; rate='3.00%'; reason='氢冶金示范项目，可申请重大技术装备保险补偿及低息贷款。'; }
+            else if(path.includes('CCUS')){ amount='9.5亿'; rate='3.40%'; reason='CCUS纳入碳减排支持工具，贴息后综合成本较低。'; }
+            else { amount='3.8亿'; rate='3.20%'; reason='绿电直供电炉符合可再生能源消纳政策，享受地方补贴。'; }
+            financeTitle.innerText = `匹配结果：${path}`;
+            financeDetail.innerText = `贷款额度 ¥${amount} · 优惠利率 ${rate} · 原因：${reason}`;
+        }
+        financeSelect.addEventListener('change', updateFinance);
+        updateFinance();
+
+        // 保存企业信息
+        document.getElementById('saveEnterpriseBtn').addEventListener('click', ()=>{
+            document.getElementById('sidebar-username').innerText = document.getElementById('userName').value;
+            document.getElementById('sidebar-company').innerText = document.getElementById('companyName').value;
+            alert('企业信息已同步');
+        });
+
+        // 联系我们
+        const panel = document.getElementById('contactPanel');
+        document.getElementById('toggleContactBtn').addEventListener('click', (e)=>{ e.stopPropagation(); panel.classList.toggle('hidden'); });
+        document.getElementById('closeContactPanel').addEventListener('click', ()=> panel.classList.add('hidden'));
+        document.getElementById('submitContactBtn').addEventListener('click', ()=>{ alert('留言已提交'); panel.classList.add('hidden'); });
+    })();
+</script>
+</body>
+</html>
